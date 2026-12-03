@@ -267,7 +267,7 @@
             return botao;
         });
 
-        function animarMovimento(origem, destino, jogador) {
+        function animarMovimento(origem, destino, jogador, cb) {
             const inicio = posicoes[origem];
             const fim = posicoes[destino];
 
@@ -296,6 +296,8 @@
                 pecas[origem] = 0;
 
                 desenhar();
+
+                if (cb) cb();
             };
         }
 
@@ -363,9 +365,11 @@
                 pecas[idx] = jogador;
                 pecas[origem] = 0;
 
+                let cb = null
+
                 if (isVitoria(jogador)) {
                     fimJogo = true;
-                    alert("Vitoria do jogador "+jogador);
+                    cb = () => alert("Vitoria do jogador "+jogador);
 
                     const reset = document.createElement("button");
                     reset.textContent = "Jogar novamente";
@@ -391,7 +395,7 @@
                     document.querySelector("#jogo").appendChild(reset);
                 } else if (isEmpate()) {
                     fimJogo = true;
-                    alert("Empate");
+                    cb = () => alert("Empate");
 
                     const reset = document.createElement("button");
                     reset.textContent = "Jogar novamente";
@@ -417,7 +421,7 @@
                     document.querySelector("#jogo").appendChild(reset);
                 } else vezJogador = vezJogador % 2 + 1;
 
-                animarMovimento(origem, idx, jogador);
+                animarMovimento(origem, idx, jogador, cb);
             }
         }
         desenhar();
