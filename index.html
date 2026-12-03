@@ -1,7 +1,302 @@
 <!DOCTYPE html>
 
 <html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Shisima</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: burlywood;
+
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        #jogo {
+            width: min(100vw, 100vh, 500px);
+            padding: 12px;
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: 30px minmax(0, 1fr) 30px;
+            justify-items: center;
+            align-items: center;
+        }
+        #desenho {
+            grid-column: 1;
+            grid-row: 2;
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1;
+            touch-action: manipulation;
+            background-color: color-mix(in srgb, burlywood 90%, sienna);
+
+            filter:
+                drop-shadow(0px 5px 5px color-mix(in srgb, sienna 40%, transparent))
+                drop-shadow(0px 1px 1px color-mix(in srgb, white 25%, transparent));
+        }
+        .posicao {
+            fill: burlywood;
+            stroke: sienna;
+            stroke-width: 2;
+            cursor: pointer;
+            transition:
+                filter 150ms ease,
+                stroke-width 150ms ease;
+        }
+
+        .posicao.j1:hover,
+        .posicao.j2:hover {
+            filter:
+                drop-shadow(0px 4px 3px color-mix(in srgb, sienna 55%, transparent))
+                brightness(1.08);
+        }
+
+        .posicao.selecionada { stroke-width: 4; }
+
+        .j1.selecionada {
+            stroke: white;
+            filter:
+                drop-shadow(0px 0px 4px color-mix(in srgb, white 65%, transparent))
+                drop-shadow(0px 2px 2px color-mix(in srgb, sienna 35%, transparent));
+        }
+
+        .j2.selecionada {
+            stroke: #632c07;
+            filter:
+                drop-shadow(0px 0px 4px color-mix(in srgb, #632c07 65%, transparent))
+                drop-shadow(0px 2px 2px color-mix(in srgb, sienna 35%, transparent));
+        }
+
+        .j1, .j2 {
+            stroke: color-mix(in srgb, sienna 55%, transparent);
+            stroke-width: 1;
+
+            filter:
+                drop-shadow(0px 3px 2px color-mix(in srgb, sienna 55%, transparent))
+                drop-shadow(0px 1px 1px color-mix(in srgb, black 20%, transparent));
+        }
+
+        .j1 { fill: burlywood; }
+        .j2 { fill: color-mix(in srgb, sienna 85%, black); }
+
+        .posicao:focus { outline: none; }
+
+        .selecionada { stroke-width: 5; }
+        .j1.selecionada { stroke: white; }
+        .j2.selecionada { stroke: #632c07; }
+
+        .posicao.block {
+            stroke: crimson;
+            stroke-width: 5;
+            stroke-dasharray: 8 4;
+            stroke-dashoffset: 0;
+            animation: aviso 0.3s ease;
+        }
+        @keyframes aviso {
+            0% { stroke-opacity: 0; }
+            50% { stroke-opacity: 1; }
+        }
+
+        .linhas {
+            fill: none;
+            stroke: color-mix(in srgb, sienna 85%, black);
+            stroke-width: 2;
+
+            filter:
+                drop-shadow(0px 1px 0px color-mix(in srgb, white 35%, transparent));
+        }
+    </style>
+</head>
 <body>
-    <h1>placeholder</h1>
+    <div id="jogo">
+        <svg id="desenho" viewBox="0 0 400 400"></svg>
+    </div>
+    <script>
+        const svg = document.querySelector("#desenho");
+        const {x, y, width, height} = svg.viewBox.baseVal;
+
+        const xCentro       = x + width / 2;
+        const yCentro       = y + height / 2;
+        const escala        = svg.getBoundingClientRect().width / width;
+        const raioPos       = Math.max(width * 0.035, 22 / escala);
+        const margem        = Math.max(24, raioPos + 3);
+        const raio          = Math.min(width, height) / 2 - margem;
+
+        const lados         = 8;
+        const passoAngulo   = (2 * Math.PI) / lados;
+        const anguloInicial = -Math.PI / 2;
+
+        const vertices = Array.from({ length: lados }, (_,i) => {
+            const angulo = anguloInicial + i * passoAngulo;
+            return {
+                x:  xCentro + raio * Math.cos(angulo),
+                y:  yCentro + raio * Math.sin(angulo)
+            };
+        });
+        const posicoes = [...vertices, {x: xCentro, y: yCentro}];
+
+        const poligono = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        poligono.setAttribute("points", vertices.map(p => `${p.x},${p.y}`).join(" "));
+        poligono.setAttribute("class", "linhas");
+
+        svg.appendChild(poligono);
+
+        const linha = (inicio, fim) => {
+            const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            el.setAttribute("x1", inicio.x);
+            el.setAttribute("y1", inicio.y);
+            el.setAttribute("x2", fim.x);
+            el.setAttribute("y2", fim.y);
+            el.setAttribute("class", "linhas");
+            svg.appendChild(el);
+        };
+        for (let i = 0; i < vertices.length / 2; ++i) 
+            linha(vertices[i], vertices[i + vertices.length / 2]);
+
+
+        let pecas = [1, 1, 0,
+                        2, 2, 2,
+                        0, 1, 0];
+
+        let vezJogador = 1;
+        let selecionada = null;
+        let fimJogo = false;
+        let blocked = null;
+        let tempAviso;
+
+        const vizinhos = vertices.map((_,i) => [
+            (i - 1 + lados) % lados,
+            (i + 1) % lados,
+            lados
+        ]);
+        vizinhos.push(Array.from({ length: lados }, (_,i) => i));
+
+        const vitorias = Array.from({ length: lados / 2 }, (_,i) => [
+            i, lados, i + lados / 2
+        ]);
+        const botoes = posicoes.map((p,i) => {
+            const botao = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            botao.setAttribute("cx", p.x);
+            botao.setAttribute("cy", p.y);
+            botao.setAttribute("r", raioPos);
+            botao.setAttribute("class", "posicao");
+            botao.setAttribute("role", "button");
+            botao.setAttribute("tabindex", "0");
+
+            botao.addEventListener("click", () => jogada(i));
+            botao.addEventListener("keydown", evento => {
+                if (evento.key === "Enter" || evento.key === " ") {
+                    evento.preventDefault();
+                    jogada(i);
+                }
+            });
+            svg.appendChild(botao);
+            return botao;
+        });
+
+        function animarMovimento(origem, destino, jogador) {
+            const inicio = posicoes[origem];
+            const fim = posicoes[destino];
+
+            const movimento = botoes[origem].cloneNode(false);
+            botoes[origem].setAttribute("class", "posicao");
+
+            movimento.setAttribute("cx", inicio.x);
+            movimento.setAttribute("cy", inicio.y);
+            movimento.setAttribute("class", `posicao j${jogador}`);
+            svg.appendChild(movimento);
+
+            const animation = movimento.animate([
+                {cx: inicio.x,
+                cy: inicio.y},
+                {cx: fim.x,
+                cy: fim.y}
+            ], {
+                duration: 300,
+                easing: "ease-in-out"
+            });
+
+            animation.onfinish = () => {
+                movimento.remove();
+
+                pecas[destino] = jogador;
+                pecas[origem] = 0;
+
+                desenhar();
+            };
+        }
+
+        function movimentoInvalido(idx) {
+            clearTimeout(tempAviso);
+            blocked = idx;
+            desenhar();
+
+            tempAviso = setTimeout(() => { blocked = null; desenhar(); }, 350);
+        }
+
+        function desenhar() {
+            botoes.forEach((botao,i) => {
+                botao.setAttribute("class", 
+                [   "posicao",
+                    pecas[i]    === 1 ? "j1"             : "",
+                    pecas[i]    === 2 ? "j2"             : "",
+                    selecionada === i ? "selecionada"    : "",    
+                    blocked     === i ? "block"          : ""].filter(Boolean).join(" ")
+                );
+            });
+        }
+        const isVitoria = (jogador) => vitorias.some(linha => linha.every(i => pecas[i] === jogador));
+
+        function jogada(idx) {
+            if (fimJogo) return;
+
+            if (selecionada === null) {
+                if (pecas[idx] === vezJogador) {
+                    selecionada = idx;
+                    desenhar();
+                } else if (pecas[idx] !== 0) movimentoInvalido(idx);
+                return;
+            }
+            if (selecionada === idx) {
+                selecionada = null;
+                desenhar();
+                return;
+            }
+            if (pecas[idx] === vezJogador) {
+                selecionada = idx;
+                desenhar();
+                return;
+            }
+            if (pecas[idx] !== 0) {
+                movimentoInvalido(idx);
+                return;
+            }
+            if (vizinhos[selecionada].includes(idx)) {
+                const origem = selecionada;
+                const jogador = vezJogador;
+                
+                selecionada = null;
+                pecas[idx] = jogador;
+                pecas[origem] = 0;
+
+                if (isVitoria(jogador)) {
+                    fimJogo = true;
+                    alert("Vitoria do jogador "+jogador);
+                }
+                else vezJogador = vezJogador % 2 + 1;
+
+                animarMovimento(origem, idx, jogador);
+            }
+        }
+        desenhar();
+    </script>
 </body>
 </html>
