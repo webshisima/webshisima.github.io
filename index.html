@@ -11,12 +11,17 @@
 
         body {
             background-color: burlywood;
+            color: sienna;
 
             margin: 0;
             min-height: 100vh;
-            display: flex;
-            justify-content: center;
+
+            display: grid;
+            grid-template-columns: minmax(0, 500px) minmax(200px, 300px);
             align-items: center;
+            justify-content: center;
+            gap: 30px;
+
             font-family: Arial, Helvetica, sans-serif;
         }
         #jogo {
@@ -176,6 +181,32 @@
             outline: 3px solid wheat;
             outline-offset: 4px;
         }
+        #regras {
+            align-self: center;
+            padding: 12px;
+            background-color: color-mix(in srgb, burlywood 90%, sienna);
+
+            filter:
+                drop-shadow(0px 5px 5px color-mix(in srgb, sienna 40%, transparent))
+                drop-shadow(0px 1px 1px color-mix(in srgb, white 25%, transparent));
+        }
+
+        #regras h3 {
+            text-align: center;
+            margin: 0 0 16px;
+        }
+
+        #regras ul {
+            margin-top: 0;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                grid-template-columns: minmax(0, 500px);
+                gap: 20px;
+                padding: 12px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -183,6 +214,17 @@
         <div id="turno">Vez do Jogador 1</div>
         <svg id="desenho" viewBox="0 0 400 400"></svg>
     </div>
+
+    <div id="regras">
+        <h3>Regras</h3>
+        <ul>
+            <li>Você só pode se mover para uma peça adjacente.</li><br/>
+            <li>O espaço para qual se mover deve estar inocupado.</li><br/>
+            <li>Ganha quem formar uma linha reta que cruze o meio do tabuleiro.</li><br/>
+            <li>Se uma posição for repetida três vezes, o jogo empata.</li><br/>
+        </ul>
+    </div>
+
     <script>
         const svg = document.querySelector("#desenho");
         const {x, y, width, height} = svg.viewBox.baseVal;
