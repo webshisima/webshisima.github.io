@@ -62,16 +62,16 @@
         .posicao.selecionada { stroke-width: 4; }
 
         .j1.selecionada {
-            stroke: white;
+            stroke: crimson;
             filter:
-                drop-shadow(0px 0px 4px color-mix(in srgb, white 65%, transparent))
+                drop-shadow(0px 0px 4px color-mix(in srgb, crimson 65%, transparent))
                 drop-shadow(0px 2px 2px color-mix(in srgb, sienna 35%, transparent));
         }
 
         .j2.selecionada {
-            stroke: #632c07;
+            stroke: royalblue;
             filter:
-                drop-shadow(0px 0px 4px color-mix(in srgb, #632c07 65%, transparent))
+                drop-shadow(0px 0px 4px color-mix(in srgb, royalblue 65%, transparent))
                 drop-shadow(0px 2px 2px color-mix(in srgb, sienna 35%, transparent));
         }
 
@@ -84,14 +84,14 @@
                 drop-shadow(0px 1px 1px color-mix(in srgb, black 20%, transparent));
         }
 
-        .j1 { fill: burlywood; }
+        .j1 { fill: rgb(247, 212, 166); }
         .j2 { fill: color-mix(in srgb, sienna 85%, black); }
 
         .posicao:focus { outline: none; }
 
         .selecionada { stroke-width: 5; }
-        .j1.selecionada { stroke: white; }
-        .j2.selecionada { stroke: #632c07; }
+        .j1.selecionada { stroke: crimson; }
+        .j2.selecionada { stroke: royalblue; }
 
         .posicao.block {
             stroke: crimson;
@@ -171,6 +171,7 @@
         let fimJogo = false;
         let blocked = null;
         let tempAviso;
+        let historico = [];
 
         const vizinhos = vertices.map((_,i) => [
             (i - 1 + lados) % lados,
@@ -255,6 +256,14 @@
         }
         const isVitoria = (jogador) => vitorias.some(linha => linha.every(i => pecas[i] === jogador));
 
+        function isEmpate() {
+            const estado = pecas.join("") + vezJogador;
+
+            historico.push(estado);
+
+            return historico.filter(posicao => posicao === estado).length === 3;
+        }
+
         function jogada(idx) {
             if (fimJogo) return;
 
@@ -290,8 +299,56 @@
                 if (isVitoria(jogador)) {
                     fimJogo = true;
                     alert("Vitoria do jogador "+jogador);
-                }
-                else vezJogador = vezJogador % 2 + 1;
+
+                    const reset = document.createElement("button");
+                    reset.textContent = "Jogar novamente";
+
+                    reset.addEventListener("click", () => {
+                        pecas = [1, 1, 0,
+                                2, 2, 2,
+                                0, 1, 0];
+
+                        vezJogador = 1;
+                        selecionada = null;
+                        fimJogo = false;
+                        blocked = null;
+
+                        clearTimeout(tempAviso);
+
+                        desenhar();
+
+                        historico = [];
+                        reset.remove();
+                    });
+
+                    document.querySelector("#jogo").appendChild(reset);
+                } else if (isEmpate()) {
+                    fimJogo = true;
+                    alert("Empate");
+
+                    const reset = document.createElement("button");
+                    reset.textContent = "Jogar novamente";
+
+                    reset.addEventListener("click", () => {
+                        pecas = [1, 1, 0,
+                                2, 2, 2,
+                                0, 1, 0];
+
+                        vezJogador = 1;
+                        selecionada = null;
+                        fimJogo = false;
+                        blocked = null;
+
+                        clearTimeout(tempAviso);
+
+                        desenhar();
+
+                        historico = [];
+                        reset.remove();
+                    });
+
+                    document.querySelector("#jogo").appendChild(reset);
+                } else vezJogador = vezJogador % 2 + 1;
 
                 animarMovimento(origem, idx, jogador);
             }
