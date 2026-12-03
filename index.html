@@ -24,7 +24,7 @@
             padding: 12px;
             display: grid;
             grid-template-columns: 1fr;
-            grid-template-rows: 30px minmax(0, 1fr) 30px;
+            grid-template-rows: 30px minmax(0, 1fr) auto;
             justify-items: center;
             align-items: center;
         }
@@ -62,16 +62,16 @@
         .posicao.selecionada { stroke-width: 4; }
 
         .j1.selecionada {
-            stroke: crimson;
+            stroke: wheat;
             filter:
-                drop-shadow(0px 0px 4px color-mix(in srgb, crimson 65%, transparent))
+                drop-shadow(0px 0px 4px color-mix(in srgb, wheat 65%, transparent))
                 drop-shadow(0px 2px 2px color-mix(in srgb, sienna 35%, transparent));
         }
 
         .j2.selecionada {
-            stroke: royalblue;
+            stroke: sienna;
             filter:
-                drop-shadow(0px 0px 4px color-mix(in srgb, royalblue 65%, transparent))
+                drop-shadow(0px 0px 4px color-mix(in srgb, sienna 65%, transparent))
                 drop-shadow(0px 2px 2px color-mix(in srgb, sienna 35%, transparent));
         }
 
@@ -90,8 +90,8 @@
         .posicao:focus { outline: none; }
 
         .selecionada { stroke-width: 5; }
-        .j1.selecionada { stroke: crimson; }
-        .j2.selecionada { stroke: royalblue; }
+        .j1.selecionada { stroke: sienna; }
+        .j2.selecionada { stroke: wheat; }
 
         .posicao.block {
             stroke: crimson;
@@ -113,10 +113,74 @@
             filter:
                 drop-shadow(0px 1px 0px color-mix(in srgb, white 35%, transparent));
         }
+        #turno {
+            grid-column: 1;
+            grid-row: 1;
+            font-size: 18px;
+            font-weight: bold;
+            color: sienna;
+            text-align: center;
+            transition: color 150ms ease;
+        }
+
+        #turno.j1 { color: wheat; }
+        #turno.j2 { color: sienna; }
+
+        #jogo button {
+            grid-column: 1;
+            grid-row: 3;
+
+            padding: 10px 24px;
+            margin-top: 12px;
+
+            border: 2px solid sienna;
+            border-radius: 8px;
+
+            background: linear-gradient(
+                145deg,
+                rgb(247, 212, 166),
+                burlywood
+            );
+
+            color: color-mix(in srgb, sienna 85%, black);
+
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: bold;
+
+            cursor: pointer;
+
+            box-shadow:
+                0 4px 0 sienna,
+                0 5px 8px color-mix(in srgb, sienna 35%, transparent);
+
+            transition:
+                transform 120ms ease,
+                box-shadow 120ms ease,
+                filter 120ms ease;
+        }
+
+        #jogo button:hover {
+            filter: brightness(1.08);
+        }
+
+        #jogo button:active {
+            transform: translateY(3px);
+
+            box-shadow:
+                0 1px 0 sienna,
+                0 2px 4px color-mix(in srgb, sienna 35%, transparent);
+        }
+
+        #jogo button:focus-visible {
+            outline: 3px solid wheat;
+            outline-offset: 4px;
+        }
     </style>
 </head>
 <body>
     <div id="jogo">
+        <div id="turno">Vez do Jogador 1</div>
         <svg id="desenho" viewBox="0 0 400 400"></svg>
     </div>
     <script>
@@ -253,6 +317,9 @@
                     blocked     === i ? "block"          : ""].filter(Boolean).join(" ")
                 );
             });
+            const indicaTurno = document.querySelector("#turno");
+            indicaTurno.textContent = `Vez do Jogador ${vezJogador}`;
+            indicaTurno.className = `j${vezJogador}`;
         }
         const isVitoria = (jogador) => vitorias.some(linha => linha.every(i => pecas[i] === jogador));
 
